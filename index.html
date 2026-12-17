@@ -1,10 +1,373 @@
 <!DOCTYPE html>
-<html>
-<head><title>Jenkins Automatic Deployment</title></head>
-<body style="background-color:lightgreen;text-align:center;">
-<h1>Welcome to My Website</h1>
-<h2>GitHub and Jenkins Integration</h2>
-<p>Automatic Deployment Successful!</p>
-<h3>Version 3.0</h3>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jenkins CI/CD Lab — Automatic Website Deployment</title>
+<style>
+  :root {
+    --ink: #10223a;
+    --ink-soft: #4a5a70;
+    --paper: #f6f8fb;
+    --card: #ffffff;
+    --line: #dfe5ee;
+    --navy: #0d1b2e;
+    --navy-2: #16304f;
+    --green: #2e9e5b;
+    --green-soft: #e3f5ea;
+    --blue: #2b6cb0;
+    --blue-soft: #e4eefb;
+    --amber: #b7791f;
+    --amber-soft: #fbf1dc;
+    --violet: #6b46c1;
+    --violet-soft: #eee8fb;
+    --mono: "Cascadia Code", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.6;
+  }
+  a { color: var(--blue); }
+  code { font-family: var(--mono); font-size: 0.9em; background: #eef2f7; padding: 1px 6px; border-radius: 4px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13, 27, 46, 0.96);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 12px; padding-bottom: 12px; }
+  .brand { color: #fff; font-weight: 700; letter-spacing: 0.2px; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(46,158,91,0.25); }
+  .nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  .nav a { color: #c9d5e6; text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 6px; }
+  .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+    color: #fff;
+    padding: 64px 0 72px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600;
+    padding: 4px 12px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #dfe8f5;
+  }
+  .badge.live { background: var(--green); border-color: var(--green); color: #fff; }
+  .hero h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.15; margin: 0 0 16px; max-width: 820px; }
+  .hero p.lead { font-size: 18px; color: #c9d5e6; max-width: 720px; margin: 0 0 28px; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; max-width: 900px; }
+  .meta div { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 12px 14px; }
+  .meta span { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: #9fb0c8; }
+  .meta strong { font-size: 15px; }
+
+  /* ---------- sections ---------- */
+  section { padding: 56px 0 8px; }
+  h2 { font-size: 28px; margin: 0 0 6px; }
+  .kicker { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--green); margin: 0 0 6px; }
+  .intro { color: var(--ink-soft); max-width: 760px; margin: 0 0 28px; }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; }
+  .card p { margin: 0; color: var(--ink-soft); }
+  .card ul { margin: 8px 0 0; padding-left: 20px; color: var(--ink-soft); }
+
+  /* ---------- pipeline flow ---------- */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; }
+  .step {
+    flex: 1 1 150px; min-width: 150px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; position: relative; margin-right: 28px; margin-bottom: 16px;
+  }
+  .step:last-child { margin-right: 0; }
+  .step:not(:last-child)::after {
+    content: "\2192"; position: absolute; right: -24px; top: 50%; transform: translateY(-50%);
+    font-size: 20px; color: var(--ink-soft);
+  }
+  .step .num { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+  .step h4 { margin: 4px 0 6px; font-size: 16px; }
+  .step p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .step.github { border-top: 4px solid #24292f; }
+  .step.jenkins { border-top: 4px solid var(--blue); }
+  .step.verify { border-top: 4px solid var(--amber); }
+  .step.deploy { border-top: 4px solid var(--violet); }
+  .step.nginx { border-top: 4px solid var(--green); }
+
+  /* ---------- tables ---------- */
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f0f3f8; font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ink-soft); }
+  tr:last-child td { border-bottom: none; }
+  .yes { color: var(--green); font-weight: 600; }
+  .no { color: #c0392b; font-weight: 600; }
+
+  /* ---------- version timeline ---------- */
+  .timeline { position: relative; margin-left: 10px; padding-left: 28px; border-left: 2px solid var(--line); }
+  .ver { position: relative; margin-bottom: 22px; }
+  .ver::before {
+    content: ""; position: absolute; left: -38px; top: 22px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--card); border: 3px solid var(--ink-soft);
+  }
+  .ver.current::before { border-color: var(--green); background: var(--green); }
+  .ver .card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: start; }
+  .swatch { width: 64px; height: 64px; border-radius: 10px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #10223a; }
+  .ver h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .tag { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+  .tag.manual { background: var(--blue-soft); color: var(--blue); }
+  .tag.timer { background: var(--amber-soft); color: var(--amber); }
+  .tag.scm { background: var(--green-soft); color: var(--green); }
+  .tag.now { background: var(--green); color: #fff; }
+  .commit { font-family: var(--mono); font-size: 13px; color: var(--ink-soft); }
+
+  /* ---------- code ---------- */
+  pre {
+    margin: 0; background: var(--navy); color: #d6e2f2;
+    border-radius: 12px; padding: 18px 20px; overflow-x: auto;
+    font-family: var(--mono); font-size: 13.5px; line-height: 1.55;
+  }
+  pre .c { color: #7f93ad; }
+  pre .k { color: #7cc4ff; }
+  pre .s { color: #9be3b0; }
+
+  /* ---------- Q&A ---------- */
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--ink-soft); margin: 10px 0 0; }
+
+  footer { margin-top: 64px; background: var(--navy); color: #9fb0c8; padding: 28px 0; font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  footer strong { color: #fff; }
+
+  @media (max-width: 640px) {
+    .step { margin-right: 0; }
+    .step:not(:last-child)::after { content: "\2193"; right: auto; left: 50%; top: auto; bottom: -22px; transform: translateX(-50%); }
+    .step { margin-bottom: 28px; }
+    .nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="dot"></span>Jenkins CI/CD Lab</a>
+    <nav class="nav">
+      <a href="#overview">Overview</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#parts">Lab parts</a>
+      <a href="#versions">Versions</a>
+      <a href="#triggers">Triggers</a>
+      <a href="#questions">Review</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="wrap">
+    <div class="badges">
+      <span class="badge live">&#9679; Live &middot; Version 4.0</span>
+      <span class="badge">Deployed by Jenkins (Poll SCM)</span>
+      <span class="badge">Served by Nginx on localhost:9090</span>
+    </div>
+    <h1>Automatic Website Deployment with GitHub, Jenkins and Nginx</h1>
+    <p class="lead">A hands-on DevOps lab: version a static website on GitHub, build and verify it with a Jenkins pipeline, and publish it through Nginx &mdash; automatically, every time a new commit lands on <code style="background:rgba(255,255,255,0.1);color:#fff">main</code>.</p>
+    <div class="meta">
+      <div><span>Student</span><strong>Muhammad Zain Ul Abidin</strong></div>
+      <div><span>Repository</span><strong>chzaintatla/SimpleWebsite</strong></div>
+      <div><span>Jenkins job</span><strong>SimpleWebsite-Deployment</strong></div>
+      <div><span>Lab</span><strong>Part I &amp; Part II &mdash; CI/CD</strong></div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section id="overview">
+    <p class="kicker">Overview</p>
+    <h2>What this lab teaches</h2>
+    <p class="intro">This page is itself the lab's output. It lives in a GitHub repository; Jenkins checks it out, verifies it and copies it into Nginx's web root. Every version listed further down reached this browser the same way.</p>
+    <div class="grid three">
+      <div class="card"><h3>Version control</h3><p>The website source (<code>index.html</code>) is stored on GitHub. Every change is a commit with its own SHA, so each deployment can be traced back to exact code.</p></div>
+      <div class="card"><h3>Continuous integration</h3><p>A Jenkins Pipeline checks out the code and runs a verification stage, so an empty or missing file never reaches the server.</p></div>
+      <div class="card"><h3>Continuous deployment</h3><p>Jenkins detects new commits by itself (timer, then Poll SCM) and publishes them to Nginx without anyone clicking <em>Build Now</em>.</p></div>
+    </div>
+  </section>
+
+  <section id="pipeline">
+    <p class="kicker">Architecture</p>
+    <h2>How a commit becomes this page</h2>
+    <p class="intro">Five steps, from a commit on GitHub to the page you are reading. Jenkins and Nginx share one folder: Jenkins writes to it, Nginx serves from it.</p>
+    <div class="flow">
+      <div class="step github"><div class="num">01</div><h4>GitHub</h4><p>Commit pushed to the <code>main</code> branch.</p></div>
+      <div class="step jenkins"><div class="num">02</div><h4>Checkout</h4><p>Jenkins clones the repo with the native <code>git</code> step.</p></div>
+      <div class="step verify"><div class="num">03</div><h4>Verify</h4><p><code>index.html</code> must exist and must not be empty.</p></div>
+      <div class="step deploy"><div class="num">04</div><h4>Deploy</h4><p>File copied to the Nginx web root, then swapped in atomically.</p></div>
+      <div class="step nginx"><div class="num">05</div><h4>Nginx</h4><p>Serves the page at <code>localhost:9090</code>.</p></div>
+    </div>
+
+    <div class="grid" style="margin-top:8px">
+      <div class="table-wrap">
+        <table>
+          <tr><th>Component</th><th>Address</th><th>Role</th></tr>
+          <tr><td>GitHub</td><td><code>github.com/chzaintatla/SimpleWebsite</code></td><td>Source of truth</td></tr>
+          <tr><td>Jenkins</td><td><code>localhost:8080</code></td><td>Build &amp; deploy</td></tr>
+          <tr><td>Nginx</td><td><code>localhost:9090</code></td><td>Web server</td></tr>
+        </table>
+      </div>
+      <pre><span class="k">node</span>(<span class="s">'built-in'</span>) {
+  <span class="k">stage</span>(<span class="s">'Checkout GitHub'</span>) {
+    deleteDir()
+    git branch: <span class="s">'main'</span>,
+        url: <span class="s">'https://github.com/chzaintatla/SimpleWebsite.git'</span>
+  }
+  <span class="k">stage</span>(<span class="s">'Verify Website'</span>) {
+    bat <span class="s">'if not exist index.html exit /b 1'</span>
+  }
+  <span class="k">stage</span>(<span class="s">'Deploy Website'</span>) {
+    <span class="c">// copy to html\index.html.tmp, then move over index.html</span>
+    echo <span class="s">'Website deployed successfully!'</span>
+  }
+}</pre>
+    </div>
+  </section>
+
+  <section id="parts">
+    <p class="kicker">Lab structure</p>
+    <h2>Part I and Part II</h2>
+    <p class="intro">The lab builds the same deployment twice: first with a simple timer, then with proper change detection.</p>
+    <div class="grid two">
+      <div class="card">
+        <h3>Part I &mdash; Installation, deployment &amp; timer</h3>
+        <ul>
+          <li>Install Jenkins and its Git and Pipeline plugins</li>
+          <li>Create the <code>SimpleWebsite</code> repository and <code>index.html</code></li>
+          <li>Build a three-stage pipeline: checkout, verify, deploy</li>
+          <li>Serve the deployed file with Nginx on port 9090</li>
+          <li>Automate with <em>Build periodically</em> (<code>H/2 * * * *</code>) and skip deployment when content is unchanged</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Part II &mdash; Poll SCM &amp; native Git</h3>
+        <ul>
+          <li>Confirm the Git plugin and its dependencies are active</li>
+          <li>Replace the shell <code>git clone</code> with Jenkins' <code>git</code> step</li>
+          <li>Enable <em>Poll SCM</em> (<code>* * * * *</code>) and disable the timer</li>
+          <li>Run one baseline build, then commit a change on GitHub</li>
+          <li>Verify a build &ldquo;Started by an SCM change&rdquo; deploys the exact commit</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="versions">
+    <p class="kicker">Version history</p>
+    <h2>Every version of this page</h2>
+    <p class="intro">Each version was committed to GitHub and delivered to Nginx by Jenkins. The trigger shows how far the automation had progressed at that point in the lab.</p>
+
+    <div class="timeline">
+      <div class="ver current">
+        <div class="card">
+          <div class="swatch" style="background:linear-gradient(135deg,#0d1b2e,#2e9e5b);color:#fff">4.0</div>
+          <div>
+            <h3>Version 4.0 &mdash; Educational lab website <span class="tag now">Current</span><span class="tag scm">Poll SCM</span></h3>
+            <p>This page. A full write-up of the lab, deployed automatically by Poll SCM as soon as it was committed &mdash; no manual build.</p>
+          </div>
+        </div>
+      </div>
+      <div class="ver">
+        <div class="card">
+          <div class="swatch" style="background:lightgreen">3.0</div>
+          <div>
+            <h3>Version 3.0 &mdash; Automatic Deployment Successful <span class="tag scm">Poll SCM</span></h3>
+            <p>Part II test. Jenkins polled GitHub, found a new head revision and ran build #5, &ldquo;Started by an SCM change&rdquo;.</p>
+            <p class="commit">commit 7a60719 &middot; &ldquo;Testing Jenkins Automatic Deployment&rdquo;</p>
+          </div>
+        </div>
+      </div>
+      <div class="ver">
+        <div class="card">
+          <div class="swatch" style="background:lightgreen">2.0</div>
+          <div>
+            <h3>Version 2.0 &mdash; Automatically Deployed <span class="tag timer">Timer</span></h3>
+            <p>Part I automation test. Background changed from light blue to light green; build #3, &ldquo;Started by timer&rdquo;, deployed it. The run before it reported &ldquo;No changes detected. Deployment skipped.&rdquo;</p>
+            <p class="commit">commit caa9a4e</p>
+          </div>
+        </div>
+      </div>
+      <div class="ver">
+        <div class="card">
+          <div class="swatch" style="background:lightblue">1.0</div>
+          <div>
+            <h3>Version 1.0 &mdash; My First Website <span class="tag manual">Build Now</span></h3>
+            <p>The first deployment. Build #1 cloned the repository, verified <code>index.html</code> and copied it to Nginx.</p>
+            <p class="commit">commit fd97bac</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="triggers">
+    <p class="kicker">Concepts</p>
+    <h2>Three ways to start a build</h2>
+    <p class="intro">The lab uses the first two. Webhooks are the event-driven alternative, but they need Jenkins to be reachable from the internet.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>Build periodically</th><th>Poll SCM</th><th>GitHub webhook</th></tr>
+        <tr><td><strong>Who starts it</strong></td><td>Jenkins clock</td><td>Jenkins asks GitHub on a schedule</td><td>GitHub pushes an event</td></tr>
+        <tr><td><strong>Builds with no change</strong></td><td class="no">Yes, every run</td><td class="yes">No</td><td class="yes">No</td></tr>
+        <tr><td><strong>Delay after a commit</strong></td><td>Up to the schedule interval</td><td>Up to the poll interval</td><td>Seconds</td></tr>
+        <tr><td><strong>Works on localhost</strong></td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No &mdash; needs a public URL</td></tr>
+        <tr><td><strong>Console line</strong></td><td><code>Started by timer</code></td><td><code>Started by an SCM change</code></td><td><code>Started by GitHub push</code></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="questions">
+    <p class="kicker">Review</p>
+    <h2>Key questions</h2>
+    <p class="intro">Short answers to the lab's review questions.</p>
+    <details open>
+      <summary>Why does Poll SCM require a Jenkins-managed Git checkout?</summary>
+      <p>Polling compares GitHub's latest commit with the revision Jenkins recorded at its last checkout. Only the native <code>git</code> step registers that repository and revision with the job; a <code>git clone</code> run inside a shell step is invisible to Jenkins, so there is nothing to poll.</p>
+    </details>
+    <details>
+      <summary>What is the difference between Jenkins and Nginx?</summary>
+      <p>Jenkins is the automation server: it fetches, verifies and delivers the file. Nginx is the web server: it sends that file to browsers. Jenkins builds; Nginx serves.</p>
+    </details>
+    <details>
+      <summary>Why does a green pipeline not guarantee the site is up?</summary>
+      <p>The pipeline only copies a file into a folder. Nginx is a separate process that may be stopped or misconfigured, so the build can succeed while the browser still shows &ldquo;connection refused&rdquo;. Always check the page itself.</p>
+    </details>
+    <details>
+      <summary>How is this different from GitHub Pages?</summary>
+      <p>GitHub Pages is hosted and published by GitHub. This deployment runs locally: our own pipeline decides what is checked and copied, and our own Nginx serves it. A working Pages site proves nothing about the Jenkins pipeline.</p>
+    </details>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><strong>Jenkins CI/CD Lab</strong> &middot; GitHub &rarr; Jenkins &rarr; Nginx</div>
+    <div>Version 4.0 &middot; Muhammad Zain Ul Abidin &middot; BS Software Engineering</div>
+  </div>
+</footer>
+
 </body>
 </html>
